@@ -29,6 +29,11 @@ var _start_screen: StartScreen
 var _options_screen: OptionsScreen
 var _question_creator_screen: QuestionCreatorScreen
 var _battle_setup_screen: BattleSetupScreen
+var _customization_screen: CharacterCustomizationScreen
+var _customization_flow := "local"
+var _pending_identity: Array = []
+var _pending_address := ""
+var _appearances: Array = [{}, {}]
 var _battle_mode_screen: Control
 var _lan_server_screen: Control
 var _lan_network: Node
@@ -136,6 +141,8 @@ func _create_ui() -> void:
 	_battle_results_screen = $UI/BattleResultsScreen as BattleResultsScreen
 	_professor_fatality_screen = $UI/ProfessorFatalityScreen as ProfessorFatalityScreen
 	_screen_transition_overlay = $UI/ScreenTransition as ColorRect
+	_customization_screen = CharacterCustomizationScreen.new()
+	_ui_layer.add_child(_customization_screen)
 
 
 func _connect_signals() -> void:
@@ -150,7 +157,9 @@ func _connect_signals() -> void:
 	_connect_start_screen_signals()
 	_options_screen.back_requested.connect(_on_back_from_options)
 	_question_creator_screen.back_requested.connect(_on_back_from_creator)
-	_battle_setup_screen.start_requested.connect(_on_battle_setup_started)
+	_battle_setup_screen.start_requested.connect(_on_customize_local)
+	_customization_screen.confirmed.connect(_on_customization_confirmed)
+	_customization_screen.back_requested.connect(_on_customization_back)
 	_hud.answer_selected.connect(func(option_index: int) -> void: _on_answer_requested(1, option_index))
 	_battle_setup_screen.back_requested.connect(_on_back_from_battle_setup)
 	_battle_mode_screen.connect("local_requested", _on_local_battle_requested)
@@ -160,15 +169,15 @@ func _connect_signals() -> void:
 	_lan_server_screen.connect("back_requested", _on_back_from_lan_server)
 	_lan_server_screen.connect("local_setup_continue_requested", _on_local_setup_continue)
 	_lan_server_screen.connect("test_match_requested", _on_lan_test_match_requested)
-	_lan_server_screen.connect("host_requested", _on_lan_host_create_requested)
-	_lan_server_screen.connect("join_requested", _on_lan_join_connect_requested)
+	_lan_server_screen.connect("host_requested", _on_customize_host)
+	_lan_server_screen.connect("join_requested", _on_customize_join)
 	_lan_server_screen.connect("role_claim_requested", _lan_network.claim_role)
 	_lan_server_screen.connect("ready_changed", _lan_network.set_ready)
 	_lan_server_screen.connect("start_network_requested", _lan_network.request_start)
 	_lan_server_screen.connect("discovery_requested", _lan_network.start_discovery)
-	_lan_network.connection_changed.connect(_lan_server_screen.call.bind("set_network_status"))
-	_lan_network.lobby_changed.connect(_lan_server_screen.call.bind("apply_network_lobby"))
-	_lan_network.servers_discovered.connect(_lan_server_screen.call.bind("show_discovered_servers"))
+	_lan_network.connection_changed.connect(func(connected: bool, message: String) -> void: _lan_server_screen.call("set_network_status", connected, message))
+	_lan_network.lobby_changed.connect(func(players: Array) -> void: _lan_server_screen.call("apply_network_lobby", players))
+	_lan_network.servers_discovered.connect(func(servers: Array) -> void: _lan_server_screen.call("show_discovered_servers", servers))
 	_lan_network.match_started.connect(_on_lan_network_match_started)
 	_question_creator_screen.bank_selected.connect(_on_question_bank_selected)
 	_battle_intro_screen.player_name_revealed.connect(_on_intro_player_name_revealed)
@@ -320,10 +329,58 @@ func _on_lan_join_connect_requested(address: String, player_name: String, team_n
 	_lan_network.join(address, player_name, team_name)
 
 
+func _on_customize_local(name_one: String, team_one: String, name_two: String, team_two: String) -> void:
+	_customization_flow = "local"
+	_pending_identity = [name_one, team_one, name_two, team_two]
+	_battle_setup_screen.hide()
+	_customization_screen.open([{"name": name_one, "team": team_one}, {"name": name_two, "team": team_two}], _appearances)
+
+
+func _on_customize_host(player_name: String, team_name: String) -> void:
+	_open_online_customization("host", player_name, team_name)
+
+
+func _on_customize_join(address: String, player_name: String, team_name: String) -> void:
+	_pending_address = address
+	_open_online_customization("join", player_name, team_name)
+
+
+func _open_online_customization(flow: String, player_name: String, team_name: String) -> void:
+	_customization_flow = flow
+	_pending_identity = [player_name, team_name]
+	_lan_server_screen.hide()
+	_customization_screen.open([{"name": player_name, "team": team_name}], [_lan_network.local_appearance])
+
+
+func _on_customization_back() -> void:
+	_customization_screen.hide()
+	if _customization_flow == "local":
+		_battle_setup_screen.show()
+		_battle_setup_screen.focus_first_field()
+	else:
+		_lan_server_screen.show()
+		_lan_server_screen.call("show_identity_after_customization")
+
+
+func _on_customization_confirmed(appearances: Array) -> void:
+	_customization_screen.hide()
+	if _customization_flow == "local":
+		_appearances = appearances
+		_on_battle_setup_started(_pending_identity[0], _pending_identity[1], _pending_identity[2], _pending_identity[3])
+	else:
+		_lan_network.local_appearance = appearances[0]
+		_lan_server_screen.show()
+		if _customization_flow == "host":
+			_on_lan_host_create_requested(_pending_identity[0], _pending_identity[1])
+		else:
+			_on_lan_join_connect_requested(_pending_address, _pending_identity[0], _pending_identity[1])
+
+
 func _on_lan_network_match_started(players: Array) -> void:
 	if players.size() < 4:
 		return
 	_lan_server_screen.visible = false
+	_appearances = [players[4], players[5]] if players.size() >= 6 else [{}, {}]
 	_on_battle_setup_started(str(players[0]), str(players[1]), str(players[2]), str(players[3]))
 
 
@@ -363,6 +420,8 @@ func _on_battle_setup_started(player_1_name: String, player_1_team: String, play
 	_debug_lethal_pending = false
 	_hud.get_panel(1).set_identity(player_1_name, player_1_team)
 	_hud.get_panel(2).set_identity(player_2_name, player_2_team)
+	_hud.get_panel(1).set_appearance(_appearances[0])
+	_hud.get_panel(2).set_appearance(_appearances[1])
 	_battle_setup_screen.visible = false
 	_lan_server_screen.visible = false
 	_hud.visible = true

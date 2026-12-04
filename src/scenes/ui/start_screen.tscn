@@ -92,7 +92,7 @@ offset_right = 474.0
 offset_bottom = 642.0
 theme_override_colors/font_color = Color(0.84, 0.87, 0.9, 1)
 theme_override_font_sizes/font_size = 16
-text = "RELEASE 1.0 STABLE"
+text = "RELEASE 1.4 STABLE"
 
 [node name="MenuContainer" type="VBoxContainer" parent="." unique_id=1517866752]
 visible = false
@@ -159,14 +159,14 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(36, 42)
 layout_mode = 2
 
-[node name="OptionThree" type="HBoxContainer" parent="MenuContainer"]
+[node name="OptionThree" type="HBoxContainer" parent="MenuContainer" unique_id=1164352682]
 custom_minimum_size = Vector2(456, 42)
 layout_mode = 2
 size_flags_horizontal = 8
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Arrow" type="Label" parent="MenuContainer/OptionThree"]
+[node name="Arrow" type="Label" parent="MenuContainer/OptionThree" unique_id=690923733]
 custom_minimum_size = Vector2(36, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.1, 1)
@@ -174,7 +174,7 @@ theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="MenuContainer/OptionThree"]
+[node name="Text" type="Label" parent="MenuContainer/OptionThree" unique_id=605258961]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -183,6 +183,6 @@ text = "Sair do Jogo"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RightSpacer" type="Control" parent="MenuContainer/OptionThree"]
+[node name="RightSpacer" type="Control" parent="MenuContainer/OptionThree" unique_id=864304661]
 custom_minimum_size = Vector2(36, 42)
 layout_mode = 2

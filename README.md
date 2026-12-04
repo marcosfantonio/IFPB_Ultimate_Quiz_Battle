@@ -13,7 +13,16 @@ máxima de dano ao jogador responsável.
 1. Abra `src/project.godot` no Godot 4.7 ou superior.
 2. Execute o projeto com **F6/F5** ou pelo botão **Executar projeto**.
 3. No menu inicial, pressione **Enter**, escolha **Nova Batalha** e informe os nomes dos
-   representantes e das equipes.
+   representantes e das equipes. Em seguida, personalize os personagens antes de iniciar.
+
+## Personalização
+
+- Na partida local, os dois representantes aparecem lado a lado; ao criar ou entrar numa sala
+  online (LAN), apenas o seu personagem aparece, centralizado.
+- As setas dos dois lados da prévia alternam cores de cabelo, tons de pele, cores de camisa
+  e acessórios (sem óculos, óculos de grau ou escuros).
+- O visual escolhido acompanha as animações da batalha e é compartilhado no lobby online.
+- **Voltar** ou **Esc** retorna ao cadastro de nome e equipe.
 
 ## Controles
 

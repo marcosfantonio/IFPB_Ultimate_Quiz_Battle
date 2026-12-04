@@ -25,6 +25,7 @@ var _info_row: HBoxContainer
 var _animation_id: int = 0
 var _animating: bool = false
 var _fatality_sprite_layer_active: bool = false
+var _appearance: Dictionary = {}
 
 
 func setup(id: int) -> void:
@@ -90,6 +91,11 @@ func fade_fatality_sprite_tint(duration: float) -> void:
 func set_identity(representative: String, team: String) -> void:
 	_name_label.text = representative
 	_team_label.text = team
+
+
+func set_appearance(appearance: Dictionary) -> void:
+	_appearance = CharacterAppearance.clean(appearance)
+	_set_sprite_texture(GameAssets.TEX_STUDENT_IDLE)
 
 
 func get_team_name() -> String:
@@ -213,5 +219,6 @@ func get_floating_text_origin() -> Vector2:
 
 
 func _set_sprite_texture(texture: Texture2D) -> void:
-	_sprite.texture = texture
-	_sprite_shadow.texture = texture
+	var customized := CharacterAppearance.texture(texture, _appearance)
+	_sprite.texture = customized
+	_sprite_shadow.texture = customized

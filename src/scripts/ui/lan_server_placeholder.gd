@@ -14,6 +14,12 @@ signal test_match_requested(player_one_name: String, player_one_team: String, pl
 signal local_setup_continue_requested
 
 const SLOT_COLORS = [Color(1, 0.28, 0.24), Color(0.35, 0.8, 1), Color(0.3, 0.55, 1)]
+const PROFESSOR_OPTIONS = [
+	"Professor Daminó (Soledade)",
+	"Professor Giodo (Monteiro) - TBA",
+	"Professor Palio (Monteiro) - TBA",
+	"Professor Jiusepe (João Pessoa) - TBA",
+]
 
 var _setup_page: Control
 var _servers_page: Control
@@ -45,6 +51,7 @@ var _lobby_flow := "host"
 var _participant_name := "Jogador local"
 var _participant_team := "Equipe local"
 var _local_setup_mode := false
+var _professor_index := 0
 
 
 func _ready() -> void:
@@ -141,7 +148,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if focused == _professor_toggle and event.keycode in [KEY_LEFT, KEY_RIGHT]:
-				_cycle_professor()
+				_cycle_professor(-1 if event.keycode == KEY_LEFT else 1)
 				get_viewport().set_input_as_handled()
 				return
 			var direction := -1 if event.keycode in [KEY_UP, KEY_LEFT] or (event.keycode == KEY_TAB and event.shift_pressed) else 1
@@ -187,6 +194,7 @@ func _init_role_slot(index: int, slot_node: Control, title: String) -> void:
 		"leave_button": leave_button,
 		"name_label": player_name,
 		"team_label": team_name,
+		"avatar": avatar,
 	})
 
 
@@ -437,6 +445,7 @@ func apply_network_lobby(players: Array) -> void:
 		slot.ready = bool(item.ready)
 		slot.name_label.text = str(item.name)
 		slot.team_label.text = str(item.team)
+		slot.avatar.texture = CharacterAppearance.texture(GameAssets.TEX_STUDENT_IDLE, item.get("appearance", {}))
 		slot.join_button.visible = false
 		slot.ready_button.visible = true
 		slot.leave_button.visible = int(item.id) == local_id and int(item.id) != 1
@@ -453,6 +462,10 @@ func _back_from_identity() -> void:
 		_set_visible_page(_setup_page)
 	else:
 		show_server_list()
+
+
+func show_identity_after_customization() -> void:
+	_set_visible_page(_identity_page)
 
 
 func _set_visible_page(page: Control) -> void:
@@ -480,6 +493,7 @@ func _reset_lobby_slots() -> void:
 		slot["ready"] = false
 		slot["name_label"].text = "Aguardando jogador"
 		slot["team_label"].text = "Equipe —"
+		slot["avatar"].texture = GameAssets.TEX_STUDENT_IDLE
 		slot["join_button"].visible = true
 		slot["ready_button"].visible = false
 		slot["ready_button"].disabled = false
@@ -558,9 +572,9 @@ func is_kick_fatality_enabled() -> bool:
 	return _fatality_enabled
 
 
-func _cycle_professor() -> void:
-	# Damien é o único professor disponível neste momento.
-	_professor_toggle.text = "◀  PROFESSOR DAMINÓ (MONTEIRO)  ▶"
+func _cycle_professor(direction: int = 1) -> void:
+	_professor_index = posmod(_professor_index + direction, PROFESSOR_OPTIONS.size())
+	_professor_toggle.text = "◀  %s  ▶" % PROFESSOR_OPTIONS[_professor_index]
 
 
 func _style_button(button: Button, fill: Color, border: Color) -> void:

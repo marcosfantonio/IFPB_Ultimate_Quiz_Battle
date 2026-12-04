@@ -16,6 +16,7 @@ var is_host := false
 var server_name := "Servidor Local"
 var lobby_players: Dictionary = {}
 var _local_player: Dictionary = {}
+var local_appearance: Dictionary = {}
 var _discovery_socket := PacketPeerUDP.new()
 var _discovery_timer := 0.0
 var _discovery_running := false
@@ -53,6 +54,7 @@ func host(name: String, player_name: String, team_name: String, port := DEFAULT_
 	server_name = name
 	_start_discovery_responder()
 	_local_player = {"name": _clean(player_name), "team": _clean(team_name), "ready": false, "role": -1}
+	_local_player["appearance"] = CharacterAppearance.clean(local_appearance)
 	lobby_players[1] = _local_player.duplicate(true)
 	_publish_lobby()
 	connection_changed.emit(true, "Servidor ativo na porta UDP %d. Compartilhe seu IP com os jogadores." % port)
@@ -71,6 +73,7 @@ func join(address: String, player_name: String, team_name: String, port := DEFAU
 	stop_discovery()
 	is_host = false
 	_local_player = {"name": _clean(player_name), "team": _clean(team_name), "ready": false, "role": -1}
+	_local_player["appearance"] = CharacterAppearance.clean(local_appearance)
 	return OK
 
 
@@ -198,6 +201,8 @@ func _register_player(data: Dictionary) -> void:
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
 	var player := {"name": _clean(str(data.get("name", "Jogador"))), "team": _clean(str(data.get("team", "Equipe"))), "ready": false, "role": -1}
+	var appearance: Variant = data.get("appearance", {})
+	player["appearance"] = CharacterAppearance.clean(appearance if appearance is Dictionary else {})
 	lobby_players[id] = player
 	_publish_lobby()
 
@@ -241,10 +246,11 @@ func _set_ready(id: int, ready: bool) -> void:
 func _publish_lobby() -> void:
 	var snapshot: Array = []
 	for id in lobby_players:
-		snapshot.append({"id": int(id), "name": lobby_players[id].name, "team": lobby_players[id].team, "ready": lobby_players[id].ready, "role": lobby_players[id].role})
-	_receive_lobby(snapshot)
+		snapshot.append({"id": int(id), "name": lobby_players[id].name, "team": lobby_players[id].team, "ready": lobby_players[id].ready, "role": lobby_players[id].role, "appearance": lobby_players[id].get("appearance", {})})
 	if multiplayer.multiplayer_peer != null:
 		_receive_lobby.rpc(snapshot)
+	else:
+		_receive_lobby(snapshot)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -260,7 +266,8 @@ func _start_if_ready() -> void:
 	if not roles.has(0) or not roles.has(2) or not roles[0].ready or not roles[2].ready:
 		return
 	var payload := [roles[0].name, roles[0].team, roles[2].name, roles[2].team]
-	_receive_start(payload)
+	payload.append(roles[0].get("appearance", {}))
+	payload.append(roles[2].get("appearance", {}))
 	_receive_start.rpc(payload)
 
 
